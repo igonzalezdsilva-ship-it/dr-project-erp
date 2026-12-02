@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
+  BookOpen,
   Building2,
   CalendarRange,
   ClipboardList,
@@ -134,6 +135,11 @@ export function Sidebar({
           label: "E-Learning",
           href: "/elearning",
           icon: GraduationCap,
+        },
+        {
+          label: "Manual",
+          href: "/manual",
+          icon: BookOpen,
         },
       ],
     },

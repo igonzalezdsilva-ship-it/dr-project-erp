@@ -30,6 +30,7 @@ const ROUTE_BREADCRUMB_MAP: Record<
   "/reportes": { group: "Administración", label: "Reportes" },
   "/equipo": { group: "Ecosistema", label: "Equipo y Técnicos" },
   "/elearning": { group: "Ecosistema", label: "E-Learning" },
+  "/manual": { group: "Ecosistema", label: "Manual" },
   "/configuracion": { group: "Sistema", label: "Configuración" },
   "/app/carpintero": { group: "Planta Móvil", label: "App Carpintero" },
   "/app/instalador": { group: "Obra Móvil", label: "App Instalador" },
