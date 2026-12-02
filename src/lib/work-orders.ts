@@ -72,6 +72,8 @@ export interface UploadedMediaFile {
   name: string;
   mimeType: string;
   sizeBytes: number;
+  originalSizeBytes?: number;
+  savedPct?: number;
   previewUrl: string;
   storagePath?: string;
   uploadedAt: string;
@@ -108,6 +110,7 @@ export interface StageGatesState {
   fase5CertificadoFirmadoPor: string;
   fase5CertificadoFirmadoCedula: string;
   fase5CertificadoFirmadoFecha: string;
+  fase5CertificadoFirmaImagen?: string;
 
   // Fase 6: Terminado & Postventa
   fase6PostventaSolicitada: boolean;

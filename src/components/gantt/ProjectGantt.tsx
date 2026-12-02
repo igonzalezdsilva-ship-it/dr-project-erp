@@ -391,7 +391,9 @@ export function ProjectGantt({
                           spanCols * DAY_COL_WIDTH_PX - 8
                         )}px`,
                       }}
-                      className={`group absolute top-1/2 z-10 flex h-9 -translate-y-1/2 cursor-pointer items-center justify-between rounded-lg px-2.5 text-xs font-medium transition-all ${barContainerStyle}`}
+                      className={`group absolute top-1/2 flex h-9 -translate-y-1/2 cursor-pointer items-center justify-between rounded-lg px-2.5 text-xs font-medium transition-all ${
+                        isHovered ? "z-40" : "z-10"
+                      } ${barContainerStyle}`}
                     >
                       <div className="flex items-center gap-2 truncate">
                         <span
@@ -410,11 +412,21 @@ export function ProjectGantt({
                         </span>
                       )}
 
-                      {/* TOOLTIP MINIMALISTA AL PASAR EL CURSOR (HOVER) */}
+                      {/* TOOLTIP MINIMALISTA AL PASAR EL CURSOR (SIN RECORTE EN FILAS SUPERIORES NI BORDES) */}
                       {isHovered && (
                         <div
                           role="tooltip"
-                          className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-64 -translate-x-1/2 rounded-xl bg-[#1D1D1F] p-3 text-[11px] text-[#FFFFFF] shadow-sm tabular-nums"
+                          className={`pointer-events-none absolute z-50 w-64 rounded-xl bg-[#1D1D1F] p-3 text-[11px] text-[#FFFFFF] shadow-sm tabular-nums ${
+                            row.stage <= 2
+                              ? "top-full mt-2"
+                              : "bottom-full mb-2"
+                          } ${
+                            row.startColIndex <= 3
+                              ? "left-0"
+                              : row.endColIndex >= totalColumns - 4
+                                ? "right-0"
+                                : "left-1/2 -translate-x-1/2"
+                          }`}
                         >
                           <div className="flex items-center justify-between border-b border-[#333336] pb-1.5 font-semibold">
                             <span>{row.exactLabel}</span>

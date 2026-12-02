@@ -6,11 +6,18 @@ import {
   AlertTriangle,
   ArrowUpRight,
   CheckCircle2,
+  FileCheck2,
   Lock,
+  Pencil,
   Plus,
   Search,
+  Trash2,
 } from "lucide-react";
 import { useAppStore } from "@/context/AppStoreContext";
+import {
+  DeleteOrderModal,
+  EditOrderModal,
+} from "@/components/orders/OrderActionModals";
 import { StageId } from "@/lib/business-days";
 import { formatCOP } from "@/lib/finance-calculator";
 import {
@@ -60,6 +67,7 @@ function HealthPill({
 
 export default function OrdenesListPage() {
   const {
+    currentUser,
     orders,
     stagesConfig,
     users,
@@ -69,6 +77,16 @@ export default function OrdenesListPage() {
     setIsNewOrderModalOpen,
     nextOrderMeta,
   } = useAppStore();
+
+  const canDeleteOrder =
+    currentUser?.role === "ADMINISTRADOR" ||
+    currentUser?.role === "SUPER_ADMIN";
+  const [editingOrder, setEditingOrder] = useState<WorkOrderRecord | null>(
+    null
+  );
+  const [deletingOrder, setDeletingOrder] = useState<WorkOrderRecord | null>(
+    null
+  );
 
   const activeCarpenters = useMemo(
     () => users.filter((u) => u.role === "CARPINTERO" && u.active),
@@ -343,13 +361,41 @@ export default function OrdenesListPage() {
                       />
                     </td>
                     <td className="whitespace-nowrap px-5 py-4 text-right">
-                      <Link
-                        href={`/ordenes/${order.code}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#E5E5EA] bg-[#FFFFFF] px-3 py-1.5 font-medium text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7]"
-                      >
-                        <span>Ver detalle</span>
-                        <ArrowUpRight className="h-3.5 w-3.5 text-[#6E6E73]" />
-                      </Link>
+                      <div className="inline-flex items-center gap-1.5">
+                        <Link
+                          href={`/ordenes/${order.code}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#E5E5EA] bg-[#FFFFFF] px-2.5 py-1.5 font-medium text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7]"
+                        >
+                          <span>Detalle</span>
+                          <ArrowUpRight className="h-3.5 w-3.5 text-[#6E6E73]" />
+                        </Link>
+                        <Link
+                          href={`/cert/${order.certificateToken || order.code}`}
+                          target="_blank"
+                          title="Certificado Digital de Entrega y Garantía"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#E5E5EA] bg-[#FFFFFF] px-2 py-1.5 font-medium text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7]"
+                        >
+                          <FileCheck2 className="h-3.5 w-3.5 text-[#16A34A]" />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => setEditingOrder(order)}
+                          title={`Editar ${order.code}`}
+                          className="inline-flex items-center justify-center rounded-lg border border-[#E5E5EA] bg-[#FFFFFF] p-1.5 text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7]"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        {canDeleteOrder && (
+                          <button
+                            type="button"
+                            onClick={() => setDeletingOrder(order)}
+                            title={`Eliminar ${order.code}`}
+                            className="inline-flex items-center justify-center rounded-lg border border-[#FECACA] bg-[#FEF2F2] p-1.5 text-[#DC2626] transition-colors hover:bg-[#FEE2E2]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -358,6 +404,20 @@ export default function OrdenesListPage() {
           </table>
         </div>
       </section>
+
+      {editingOrder && (
+        <EditOrderModal
+          order={editingOrder}
+          onClose={() => setEditingOrder(null)}
+        />
+      )}
+
+      {deletingOrder && (
+        <DeleteOrderModal
+          order={deletingOrder}
+          onClose={() => setDeletingOrder(null)}
+        />
+      )}
     </div>
   );
 }

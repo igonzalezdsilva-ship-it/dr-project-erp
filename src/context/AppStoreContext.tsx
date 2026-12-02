@@ -46,11 +46,14 @@ import {
 } from "@/components/role-views";
 import {
   ClientEntity,
+  ContractorInvoiceEntity,
+  ContractorInvoiceStatus,
   ElearningProgressEntity,
   SiteReportEntity,
   Tenant,
   TenantPlan,
 } from "@/types/tenant";
+import { deleteProjectFiles } from "@/lib/supabase/storage";
 import {
   COMPANY_OPERATIONAL_ROLES,
   PermissionKey,
@@ -126,6 +129,87 @@ export const PLATFORM_USERS_STORAGE_KEY = "dr_project_users_v5";
 export const AUTH_SESSION_STORAGE_KEY = "dr_project_auth_session_v5";
 export const ELEARNING_PROGRESS_STORAGE_KEY =
   "dr_project_elearning_progress_v5";
+export const CONTRACTOR_INVOICES_STORAGE_KEY =
+  "dr_project_contractor_invoices_v1";
+
+const INITIAL_CONTRACTOR_INVOICES: ContractorInvoiceEntity[] = [
+  {
+    id: "CC-SEED-01",
+    tenantId: "tenant-daniel",
+    code: "CC-001",
+    orderCode: "OT-001",
+    contractorId: "USR-03",
+    contractorName: "Maestro Ramiro Ospina",
+    contractorRole: "CARPINTERO",
+    contractorDocument: "CC 79.812.440",
+    contractorPhone: "315 622 1904",
+    bankInfo: "Bancolombia Ahorros · 402-881920-11",
+    milestoneId: "CARP-1",
+    milestoneLabel: "50% Anticipo Inicio Fabricación",
+    concept:
+      "Anticipo 50% mano de obra fabricación cocina integral e isla en nogal — OT-001 (Edwin Gutiérrez).",
+    amount: 1400000,
+    status: "PAGADA",
+    issuedAt: "2026-10-20",
+    paidAt: "2026-10-22",
+    paymentReference: "Comprobante Egreso #4412",
+    notes: "Desembolso aprobado por Dirección Técnica.",
+  },
+  {
+    id: "CC-SEED-02",
+    tenantId: "tenant-daniel",
+    code: "CC-002",
+    orderCode: "OT-001",
+    contractorId: "USR-05",
+    contractorName: "Julián Arango",
+    contractorRole: "INSTALADOR",
+    contractorDocument: "CC 1.018.422.905",
+    contractorPhone: "318 904 7123",
+    bankInfo: "Nequi · 318 904 7123",
+    milestoneId: "INST-3",
+    milestoneLabel: "30% Pago Final (Contra Entrega y Firma QR)",
+    concept:
+      "Saldo final 30% instalación y nivelación en obra — OT-001 (Edwin Gutiérrez).",
+    amount: 420000,
+    status: "RADICADA",
+    issuedAt: "2026-11-23",
+    paidAt: "",
+    paymentReference: "",
+    notes: "Sujeto a firma del Certificado Digital de Entrega y Garantía.",
+  },
+];
+
+function loadContractorInvoices(): ContractorInvoiceEntity[] {
+  if (typeof window === "undefined") return INITIAL_CONTRACTOR_INVOICES;
+  try {
+    const raw = window.localStorage.getItem(CONTRACTOR_INVOICES_STORAGE_KEY);
+    if (!raw) return INITIAL_CONTRACTOR_INVOICES;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return INITIAL_CONTRACTOR_INVOICES;
+    return parsed as ContractorInvoiceEntity[];
+  } catch {
+    return INITIAL_CONTRACTOR_INVOICES;
+  }
+}
+
+let saveInvoicesTimer: ReturnType<typeof setTimeout> | null = null;
+function saveContractorInvoices(
+  invoices: readonly ContractorInvoiceEntity[]
+): void {
+  if (typeof window === "undefined") return;
+  if (saveInvoicesTimer) clearTimeout(saveInvoicesTimer);
+  saveInvoicesTimer = setTimeout(() => {
+    try {
+      window.localStorage.setItem(
+        CONTRACTOR_INVOICES_STORAGE_KEY,
+        JSON.stringify(invoices)
+      );
+    } catch {
+      // ignorar
+    }
+    saveInvoicesTimer = null;
+  }, 250);
+}
 
 export const INITIAL_TENANTS: Tenant[] = [
   {
@@ -602,6 +686,52 @@ interface AppStoreContextValue {
     updater: (order: WorkOrderRecord) => WorkOrderRecord
   ) => void;
   createWorkOrder: (input: CreateWorkOrderInput) => WorkOrderRecord;
+  editWorkOrder: (
+    code: string,
+    input: {
+      clientName: string;
+      clientDocument: string;
+      clientAddress: string;
+      clientPhone: string;
+      clientEmail: string;
+      saleDate: string;
+      productPackage: string;
+      observations: string;
+      taxRegime: TaxRegime;
+      valorBase: number;
+      anticipo1Pct: number;
+      hasSecondAdvance: boolean;
+      anticipo2Pct: number;
+      anticipo2Stage: SecondAdvanceTriggerStage;
+      pagoFinalPct: number;
+      costosProyectados: ProjectCostsBreakdown;
+    }
+  ) => { ok: boolean; error?: string };
+  deleteWorkOrder: (code: string) => { ok: boolean; error?: string };
+  contractorInvoices: ContractorInvoiceEntity[];
+  nextContractorInvoiceCode: string;
+  createContractorInvoice: (input: {
+    orderCode: string;
+    contractorId: string;
+    contractorRole: "CARPINTERO" | "INSTALADOR";
+    contractorDocument: string;
+    contractorPhone: string;
+    bankInfo: string;
+    milestoneId: string;
+    milestoneLabel: string;
+    concept: string;
+    amount: number;
+    notes: string;
+  }) => { ok: boolean; error?: string; invoice?: ContractorInvoiceEntity };
+  updateContractorInvoiceStatus: (
+    invoiceId: string,
+    status: ContractorInvoiceStatus,
+    paymentReference?: string
+  ) => { ok: boolean; error?: string };
+  deleteContractorInvoice: (invoiceId: string) => {
+    ok: boolean;
+    error?: string;
+  };
   advanceOrderStage: (code: string) => boolean;
   updateClientPaymentStatus: (
     code: string,
@@ -628,7 +758,8 @@ interface AppStoreContextValue {
   signDigitalCertificate: (
     code: string,
     signerName: string,
-    signerDoc: string
+    signerDoc: string,
+    signatureDataUrl?: string
   ) => void;
   findOrderByPublicToken: (token: string) => {
     order: WorkOrderRecord;
@@ -637,7 +768,8 @@ interface AppStoreContextValue {
   signPublicCertificateByToken: (
     token: string,
     signerName: string,
-    signerDoc: string
+    signerDoc: string,
+    signatureDataUrl?: string
   ) => boolean;
   saveGlobalConfig: (
     newStages: WorkflowStageConfig[],
@@ -704,6 +836,9 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   );
   const [allDispatches, setAllDispatches] =
     useState<LogisticsDispatchItem[]>(INITIAL_DISPATCHES);
+  const [allContractorInvoices, setAllContractorInvoices] = useState<
+    ContractorInvoiceEntity[]
+  >(INITIAL_CONTRACTOR_INVOICES);
 
   // Mapa de progreso E-Learning por tenantId
   const [elearningByTenant, setElearningByTenant] = useState<
@@ -728,6 +863,7 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     setTenants(loadedTenants);
     setAllOrders(loadedOrders);
     setAllUsers(loadedUsers);
+    setAllContractorInvoices(loadContractorInvoices());
 
     try {
       const savedSessionUserId = window.localStorage.getItem(
@@ -885,6 +1021,21 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     () => allDispatches.filter((d) => d.tenantId === activeTenantId),
     [allDispatches, activeTenantId]
   );
+
+  const tenantContractorInvoices = useMemo(
+    () =>
+      allContractorInvoices.filter((inv) => inv.tenantId === activeTenantId),
+    [allContractorInvoices, activeTenantId]
+  );
+
+  const nextContractorInvoiceCode = useMemo(() => {
+    const maxNum = tenantContractorInvoices.reduce((max, inv) => {
+      const m = inv.code.match(/(\d+)$/);
+      const num = m ? Number(m[1]) : 0;
+      return num > max ? num : max;
+    }, 0);
+    return `CC-${String(maxNum + 1).padStart(3, "0")}`;
+  }, [tenantContractorInvoices]);
 
   const tenantTasks = useMemo(
     () =>
@@ -1841,6 +1992,338 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     return created;
   }
 
+  function editWorkOrder(
+    code: string,
+    input: {
+      clientName: string;
+      clientDocument: string;
+      clientAddress: string;
+      clientPhone: string;
+      clientEmail: string;
+      saleDate: string;
+      productPackage: string;
+      observations: string;
+      taxRegime: TaxRegime;
+      valorBase: number;
+      anticipo1Pct: number;
+      hasSecondAdvance: boolean;
+      anticipo2Pct: number;
+      anticipo2Stage: SecondAdvanceTriggerStage;
+      pagoFinalPct: number;
+      costosProyectados: ProjectCostsBreakdown;
+    }
+  ): { ok: boolean; error?: string } {
+    const target = tenantOrders.find((o) => o.code === code);
+    if (!target) {
+      return { ok: false, error: "Orden de trabajo no encontrada." };
+    }
+    const pctSum =
+      input.anticipo1Pct +
+      (input.hasSecondAdvance ? input.anticipo2Pct : 0) +
+      input.pagoFinalPct;
+    if (Math.round(pctSum * 100) / 100 !== 100) {
+      return {
+        ok: false,
+        error: `La forma de pago debe sumar exactamente 100% (actual: ${pctSum}%).`,
+      };
+    }
+
+    const schedule = calculateDeliveryPromise(input.saleDate, stagesConfig);
+    const valuation = calculateContractValue(
+      input.valorBase,
+      input.taxRegime,
+      taxConfig
+    );
+    const ant1Amount = Math.round(
+      input.valorBase * (input.anticipo1Pct / 100)
+    );
+    const ant2Amount = input.hasSecondAdvance
+      ? Math.round(input.valorBase * (input.anticipo2Pct / 100))
+      : 0;
+    const finalAmount = Math.max(0, input.valorBase - ant1Amount - ant2Amount);
+
+    const stageLabels: Record<SecondAdvanceTriggerStage, string> = {
+      1: "Al finalizar Visita 0 (Fase 1)",
+      2: "Al aprobar Desarrollo (Fase 2)",
+      3: "En Compras y Logística (Fase 3)",
+      4: "En Fabricación / Carpintero (Fase 4)",
+    };
+
+    updateOrderByCode(code, (order) => ({
+      ...order,
+      clientName: input.clientName.trim(),
+      clientDocument: input.clientDocument.trim(),
+      clientAddress: input.clientAddress.trim(),
+      clientPhone: input.clientPhone.trim(),
+      clientEmail: input.clientEmail.trim(),
+      saleDate: input.saleDate,
+      deliveryDate: schedule.fechaEntrega,
+      productPackage: input.productPackage.trim(),
+      observations: input.observations.trim(),
+      taxRegime: input.taxRegime,
+      valorBase: input.valorBase,
+      impuestoMonto: valuation.impuestoTotal,
+      valorTotalContrato: valuation.valorTotalContrato,
+      hasSecondAdvance: input.hasSecondAdvance,
+      secondAdvanceStage: input.anticipo2Stage,
+      costosProyectados: { ...input.costosProyectados },
+      paymentMilestones: order.paymentMilestones.map((m) => {
+        if (m.id === "ANTICIPO_1") {
+          return {
+            ...m,
+            label: `Anticipo de Inicio (${input.anticipo1Pct}%)`,
+            percentage: input.anticipo1Pct,
+            amount: ant1Amount,
+          };
+        }
+        if (m.id === "ANTICIPO_2") {
+          return {
+            ...m,
+            label: `Segundo Anticipo de Avance (${input.hasSecondAdvance ? input.anticipo2Pct : 0}%)`,
+            percentage: input.hasSecondAdvance ? input.anticipo2Pct : 0,
+            amount: ant2Amount,
+            triggerStage: input.anticipo2Stage,
+            triggerDescription: input.hasSecondAdvance
+              ? stageLabels[input.anticipo2Stage]
+              : "No aplica",
+            enabled: input.hasSecondAdvance,
+          };
+        }
+        return {
+          ...m,
+          label: `Pago Final Contra Entrega (${input.pagoFinalPct}%)`,
+          percentage: input.pagoFinalPct,
+          amount: finalAmount,
+        };
+      }),
+      carpenterPayments: order.carpenterPayments.map((p) => ({
+        ...p,
+        amount: Math.round(
+          input.costosProyectados.fabricacionCarpintero *
+            (p.percentageOfRoleCost / 100)
+        ),
+      })),
+      installerPayments: order.installerPayments.map((p) => ({
+        ...p,
+        amount: Math.round(
+          input.costosProyectados.instalacionInstalador *
+            (p.percentageOfRoleCost / 100)
+        ),
+      })),
+    }));
+
+    return { ok: true };
+  }
+
+  function deleteWorkOrder(code: string): { ok: boolean; error?: string } {
+    if (
+      currentUser?.role !== "ADMINISTRADOR" &&
+      currentUser?.role !== "SUPER_ADMIN"
+    ) {
+      return {
+        ok: false,
+        error: "Solo un Administrador o SuperAdmin puede eliminar una Orden de Trabajo.",
+      };
+    }
+
+    const target = tenantOrders.find((o) => o.code === code);
+    if (!target) {
+      return { ok: false, error: "Orden de trabajo no encontrada." };
+    }
+
+    // Limpiar anexos en Supabase Storage si existen
+    const storagePaths: string[] = [];
+    for (const photo of target.gates.fase1FotosVisitaFiles ?? []) {
+      if (photo.storagePath) storagePaths.push(photo.storagePath);
+    }
+    if (target.gates.fase1VideoVisitaMedia?.storagePath) {
+      storagePaths.push(target.gates.fase1VideoVisitaMedia.storagePath);
+    }
+    if (target.gates.fase1PlanoAxonometricoMedia?.storagePath) {
+      storagePaths.push(target.gates.fase1PlanoAxonometricoMedia.storagePath);
+    }
+    if (target.gates.fase1ActaObraMedia?.storagePath) {
+      storagePaths.push(target.gates.fase1ActaObraMedia.storagePath);
+    }
+    if (storagePaths.length > 0) {
+      void deleteProjectFiles(storagePaths);
+    }
+
+    setAllOrders((prev) => {
+      const next = prev.filter(
+        (o) =>
+          !(
+            o.code === code &&
+            (o.tenantId ?? "tenant-daniel") === activeTenantId
+          )
+      );
+      saveWorkOrders(next);
+      return next;
+    });
+
+    setAllContractorInvoices((prev) => {
+      const next = prev.filter(
+        (inv) => !(inv.orderCode === code && inv.tenantId === activeTenantId)
+      );
+      saveContractorInvoices(next);
+      return next;
+    });
+
+    return { ok: true };
+  }
+
+  function createContractorInvoice(input: {
+    orderCode: string;
+    contractorId: string;
+    contractorRole: "CARPINTERO" | "INSTALADOR";
+    contractorDocument: string;
+    contractorPhone: string;
+    bankInfo: string;
+    milestoneId: string;
+    milestoneLabel: string;
+    concept: string;
+    amount: number;
+    notes: string;
+  }): { ok: boolean; error?: string; invoice?: ContractorInvoiceEntity } {
+    const contractor = tenantUsers.find((u) => u.id === input.contractorId);
+    if (!contractor) {
+      return { ok: false, error: "Selecciona un contratista válido." };
+    }
+    if (!input.orderCode || input.amount <= 0) {
+      return {
+        ok: false,
+        error: "Selecciona una Orden de Trabajo y un valor mayor a $0.",
+      };
+    }
+
+    const created: ContractorInvoiceEntity = {
+      id: `CC-${Date.now()}`,
+      tenantId: activeTenantId,
+      code: nextContractorInvoiceCode,
+      orderCode: input.orderCode,
+      contractorId: contractor.id,
+      contractorName: contractor.name,
+      contractorRole: input.contractorRole,
+      contractorDocument: input.contractorDocument.trim() || "Por confirmar",
+      contractorPhone: input.contractorPhone.trim() || contractor.phone,
+      bankInfo: input.bankInfo.trim() || "Cuenta bancaria por confirmar",
+      milestoneId: input.milestoneId,
+      milestoneLabel: input.milestoneLabel,
+      concept:
+        input.concept.trim() ||
+        `${input.milestoneLabel} — ${input.orderCode}`,
+      amount: Math.round(input.amount),
+      status: "RADICADA",
+      issuedAt: formatISODate(new Date()),
+      paidAt: "",
+      paymentReference: "",
+      notes: input.notes.trim(),
+    };
+
+    setAllContractorInvoices((prev) => {
+      const next = [created, ...prev];
+      saveContractorInvoices(next);
+      return next;
+    });
+
+    return { ok: true, invoice: created };
+  }
+
+  function updateContractorInvoiceStatus(
+    invoiceId: string,
+    status: ContractorInvoiceStatus,
+    paymentReference?: string
+  ): { ok: boolean; error?: string } {
+    if (status === "PAGADA" && !hasPermission("APPROVE_FINAL_PAYMENTS")) {
+      return {
+        ok: false,
+        error: "Solo un Administrador puede aprobar y marcar como pagada una cuenta de cobro.",
+      };
+    }
+
+    const target = tenantContractorInvoices.find((i) => i.id === invoiceId);
+    if (!target) {
+      return { ok: false, error: "Cuenta de cobro no encontrada." };
+    }
+
+    const today = formatISODate(new Date());
+    setAllContractorInvoices((prev) => {
+      const next = prev.map((inv) => {
+        if (inv.id !== invoiceId || inv.tenantId !== activeTenantId) return inv;
+        return {
+          ...inv,
+          status,
+          paidAt: status === "PAGADA" ? inv.paidAt || today : "",
+          paymentReference:
+            status === "PAGADA"
+              ? paymentReference?.trim() ||
+                inv.paymentReference ||
+                `Egreso ${inv.code}`
+              : inv.paymentReference,
+        };
+      });
+      saveContractorInvoices(next);
+      return next;
+    });
+
+    // Sincronizar automáticamente el hito del contratista en la OT al marcar PAGADA
+    if (target.milestoneId) {
+      updateOrderByCode(target.orderCode, (order) => {
+        const nextStatus = status === "PAGADA" ? "PAGADO" : "PENDIENTE";
+        if (target.contractorRole === "CARPINTERO") {
+          return {
+            ...order,
+            carpenterPayments: order.carpenterPayments.map((p) =>
+              p.id === target.milestoneId
+                ? {
+                    ...p,
+                    status: nextStatus,
+                    paidAt: nextStatus === "PAGADO" ? today : "",
+                    supportReference:
+                      nextStatus === "PAGADO"
+                        ? paymentReference?.trim() || `Cuenta ${target.code}`
+                        : "",
+                  }
+                : p
+            ),
+          };
+        }
+        return {
+          ...order,
+          installerPayments: order.installerPayments.map((p) =>
+            p.id === target.milestoneId
+              ? {
+                  ...p,
+                  status: nextStatus,
+                  paidAt: nextStatus === "PAGADO" ? today : "",
+                  supportReference:
+                    nextStatus === "PAGADO"
+                      ? paymentReference?.trim() || `Cuenta ${target.code}`
+                      : "",
+                }
+              : p
+          ),
+        };
+      });
+    }
+
+    return { ok: true };
+  }
+
+  function deleteContractorInvoice(invoiceId: string): {
+    ok: boolean;
+    error?: string;
+  } {
+    setAllContractorInvoices((prev) => {
+      const next = prev.filter(
+        (inv) => !(inv.id === invoiceId && inv.tenantId === activeTenantId)
+      );
+      saveContractorInvoices(next);
+      return next;
+    });
+    return { ok: true };
+  }
+
   function advanceOrderStage(code: string): boolean {
     const target = tenantOrders.find((o) => o.code === code);
     if (!target) return false;
@@ -2002,7 +2485,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   function signDigitalCertificate(
     code: string,
     signerName: string,
-    signerDoc: string
+    signerDoc: string,
+    signatureDataUrl?: string
   ) {
     const now = new Date();
     const timestamp = `${formatISODate(now)} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
@@ -2015,6 +2499,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
         fase5CertificadoFirmadoPor: signerName.trim() || order.clientName,
         fase5CertificadoFirmadoCedula: signerDoc.trim() || order.clientDocument,
         fase5CertificadoFirmadoFecha: timestamp,
+        fase5CertificadoFirmaImagen:
+          signatureDataUrl ?? order.gates.fase5CertificadoFirmaImagen,
       },
     }));
   }
@@ -2040,7 +2526,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   function signPublicCertificateByToken(
     token: string,
     signerName: string,
-    signerDoc: string
+    signerDoc: string,
+    signatureDataUrl?: string
   ): boolean {
     const match = findOrderByPublicToken(token);
     if (!match) return false;
@@ -2061,6 +2548,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
                 fase5CertificadoFirmadoCedula:
                   signerDoc.trim() || item.clientDocument,
                 fase5CertificadoFirmadoFecha: timestamp,
+                fase5CertificadoFirmaImagen:
+                  signatureDataUrl ?? item.gates.fase5CertificadoFirmaImagen,
               },
             }
           : item
@@ -2259,6 +2748,13 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     setIsNewOrderModalOpen,
     updateOrderByCode,
     createWorkOrder,
+    editWorkOrder,
+    deleteWorkOrder,
+    contractorInvoices: tenantContractorInvoices,
+    nextContractorInvoiceCode,
+    createContractorInvoice,
+    updateContractorInvoiceStatus,
+    deleteContractorInvoice,
     advanceOrderStage,
     updateClientPaymentStatus,
     addSupplierInvoice,

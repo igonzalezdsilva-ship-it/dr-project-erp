@@ -2,26 +2,33 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  ExternalLink,
   FileCheck2,
   FileText,
   FolderOpen,
   History,
   Lock,
   Mail,
+  Pencil,
   QrCode,
   Receipt,
+  Trash2,
   Upload,
   UserCheck,
   Wallet,
   Wrench,
 } from "lucide-react";
 import { useAppStore } from "@/context/AppStoreContext";
+import {
+  DeleteOrderModal,
+  EditOrderModal,
+} from "@/components/orders/OrderActionModals";
 import { buildPublicCertificateUrl } from "@/lib/app-url";
 import { calculateDeliveryPromise } from "@/lib/business-days";
 import {
@@ -69,10 +76,12 @@ function PaymentStateBadge({ state }: { state: ClientPaymentState }) {
 }
 
 export default function OrderDetailTabbedPage() {
+  const router = useRouter();
   const params = useParams<{ id: string }>();
   const orderCode = decodeURIComponent(params?.id ?? "OT-001");
 
   const {
+    currentUser,
     orders,
     stagesConfig,
     suppliers,
@@ -98,6 +107,11 @@ export default function OrderDetailTabbedPage() {
   );
 
   const [activeTab, setActiveTab] = useState<OrderDetailTab>("FLUJO_BLOQUEOS");
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const canDeleteOrder =
+    currentUser?.role === "ADMINISTRADOR" ||
+    currentUser?.role === "SUPER_ADMIN";
 
   // Estado local para agregar factura de proveedor en Tab 2
   const [selectedSupplierId, setSelectedSupplierId] = useState("PROV-01");
@@ -206,7 +220,33 @@ export default function OrderDetailTabbedPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 tabular-nums">
+          <div className="flex flex-wrap items-center gap-2 tabular-nums">
+            <Link
+              href={`/cert/${order.certificateToken || order.code}`}
+              target="_blank"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E5EA] bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#1D1D1F] hover:bg-[#F5F5F7]"
+            >
+              <ExternalLink className="h-3.5 w-3.5 text-[#16A34A]" />
+              Certificado PDF
+            </Link>
+            <button
+              type="button"
+              onClick={() => setIsEditModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E5EA] bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#1D1D1F] hover:bg-[#F5F5F7]"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              Editar
+            </button>
+            {canDeleteOrder && (
+              <button
+                type="button"
+                onClick={() => setIsDeleteModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#DC2626] hover:bg-[#FEE2E2]"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Eliminar
+              </button>
+            )}
             {order.currentStage < 6 ? (
               <button
                 type="button"
@@ -1163,6 +1203,20 @@ export default function OrderDetailTabbedPage() {
           </div>
         )}
       </div>
+      {isEditModalOpen && (
+        <EditOrderModal
+          order={order}
+          onClose={() => setIsEditModalOpen(false)}
+        />
+      )}
+
+      {isDeleteModalOpen && (
+        <DeleteOrderModal
+          order={order}
+          onClose={() => setIsDeleteModalOpen(false)}
+          onDeleted={() => router.replace("/ordenes")}
+        />
+      )}
     </div>
   );
 }

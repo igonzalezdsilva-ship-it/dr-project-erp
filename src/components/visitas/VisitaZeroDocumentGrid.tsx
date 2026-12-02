@@ -50,6 +50,10 @@ export function VisitaZeroDocumentGrid({
   const actaInputRef = useRef<HTMLInputElement | null>(null);
 
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadingLabel, setUploadingLabel] = useState<string | null>(null);
+  const [compressionBanner, setCompressionBanner] = useState<string | null>(
+    null
+  );
   const [lightboxPhoto, setLightboxPhoto] = useState<UploadedMediaFile | null>(
     null
   );
@@ -117,70 +121,89 @@ export function VisitaZeroDocumentGrid({
 
     const incomingFiles = Array.from(fileList);
     const validImages: UploadedMediaFile[] = [];
+    setUploadingLabel("Optimizando y subiendo fotografías...");
+    setCompressionBanner(null);
 
-    for (const file of incomingFiles) {
-      const lower = file.name.toLowerCase();
-      const isValidType =
-        ALLOWED_IMAGE_TYPES.includes(file.type) ||
-        lower.endsWith(".jpg") ||
-        lower.endsWith(".jpeg") ||
-        lower.endsWith(".png") ||
-        lower.endsWith(".webp");
+    try {
+      for (const file of incomingFiles) {
+        const lower = file.name.toLowerCase();
+        const isValidType =
+          ALLOWED_IMAGE_TYPES.includes(file.type) ||
+          lower.endsWith(".jpg") ||
+          lower.endsWith(".jpeg") ||
+          lower.endsWith(".png") ||
+          lower.endsWith(".webp");
 
-      if (!isValidType) {
-        setUploadError(
-          `Formato no permitido (${file.name}). Solo se admiten imágenes JPG, PNG o WEBP.`
+        if (!isValidType) {
+          setUploadError(
+            `Formato no permitido (${file.name}). Solo se admiten imágenes JPG, PNG o WEBP.`
+          );
+          continue;
+        }
+
+        if (validImages.length >= remainingSlots) {
+          setUploadError(
+            `Se alcanzó el límite máximo de ${MAX_PHOTOS} fotografías por Visita 0.`
+          );
+          break;
+        }
+
+        const uploaded = await uploadProjectFile(
+          file,
+          order.tenantId,
+          order.code,
+          "fotos-visita-0"
         );
-        continue;
+        if (!uploaded.ok || !uploaded.publicUrl) {
+          setUploadError(uploaded.error ?? "Error al subir la fotografía.");
+          continue;
+        }
+
+        validImages.push({
+          id: `IMG-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name: uploaded.fileName ?? file.name,
+          mimeType: uploaded.mimeType ?? (file.type || "image/webp"),
+          sizeBytes: uploaded.optimizedBytes ?? file.size,
+          originalSizeBytes: uploaded.originalBytes ?? file.size,
+          savedPct: uploaded.savedPct ?? 0,
+          previewUrl: uploaded.publicUrl,
+          storagePath: uploaded.path,
+          uploadedAt: todayISO,
+        });
       }
 
-      if (validImages.length >= remainingSlots) {
-        setUploadError(
-          `Se alcanzó el límite máximo de ${MAX_PHOTOS} fotografías por Visita 0.`
+      if (validImages.length > 0) {
+        const totalOrig = validImages.reduce(
+          (s, p) => s + (p.originalSizeBytes ?? p.sizeBytes),
+          0
         );
-        break;
+        const totalOpt = validImages.reduce((s, p) => s + p.sizeBytes, 0);
+        if (totalOrig > totalOpt) {
+          const pct = Math.round(((totalOrig - totalOpt) / totalOrig) * 100);
+          setCompressionBanner(
+            `Optimización aplicada: ${formatFileSize(totalOrig)} → ${formatFileSize(totalOpt)} (-${pct}% de espacio).`
+          );
+        }
+
+        onUpdateGates((gates) => {
+          const nextPhotos = [
+            ...(gates.fase1FotosVisitaFiles ?? []),
+            ...validImages,
+          ].slice(0, MAX_PHOTOS);
+          return {
+            ...gates,
+            fase1FotosVisitaFiles: nextPhotos,
+            fase1FotosVisitaFile:
+              nextPhotos.length > 0
+                ? `${nextPhotos.length} fotografía(s) cargada(s) (${nextPhotos.length}/3)`
+                : "",
+          };
+        });
       }
-
-      const uploaded = await uploadProjectFile(
-        file,
-        order.tenantId,
-        order.code,
-        "fotos-visita-0"
-      );
-      if (!uploaded.ok || !uploaded.publicUrl) {
-        setUploadError(uploaded.error ?? "Error al subir la fotografía.");
-        continue;
-      }
-
-      validImages.push({
-        id: `IMG-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        name: file.name,
-        mimeType: file.type || "image/jpeg",
-        sizeBytes: file.size,
-        previewUrl: uploaded.publicUrl,
-        storagePath: uploaded.path,
-        uploadedAt: todayISO,
-      });
+    } finally {
+      setUploadingLabel(null);
+      e.target.value = "";
     }
-
-    if (validImages.length > 0) {
-      onUpdateGates((gates) => {
-        const nextPhotos = [
-          ...(gates.fase1FotosVisitaFiles ?? []),
-          ...validImages,
-        ].slice(0, MAX_PHOTOS);
-        return {
-          ...gates,
-          fase1FotosVisitaFiles: nextPhotos,
-          fase1FotosVisitaFile:
-            nextPhotos.length > 0
-              ? `${nextPhotos.length} fotografía(s) cargada(s) (${nextPhotos.length}/3)`
-              : "",
-        };
-      });
-    }
-
-    e.target.value = "";
   }
 
   function handleRemovePhoto(photoId: string) {
@@ -412,6 +435,26 @@ export function VisitaZeroDocumentGrid({
 
   return (
     <div className="space-y-3">
+      {uploadingLabel && (
+        <div className="flex items-center gap-2 rounded-lg border border-[#E5E5EA] bg-[#F5F5F7] px-3.5 py-2 text-xs font-medium text-[#1D1D1F]">
+          <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#1D1D1F]" />
+          <span>{uploadingLabel}</span>
+        </div>
+      )}
+
+      {compressionBanner && (
+        <div className="flex items-center justify-between rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-3.5 py-2 text-xs font-medium text-[#16A34A] tabular-nums">
+          <span>{compressionBanner}</span>
+          <button
+            type="button"
+            onClick={() => setCompressionBanner(null)}
+            className="ml-3 text-xs font-semibold underline"
+          >
+            Ocultar
+          </button>
+        </div>
+      )}
+
       {uploadError && (
         <div
           role="alert"

@@ -49,3 +49,31 @@ export interface ElearningProgressEntity {
   moduleId: string;
   completedLessonIds: string[];
 }
+
+export type ContractorInvoiceStatus =
+  | "BORRADOR"
+  | "RADICADA"
+  | "APROBADA"
+  | "PAGADA";
+
+export interface ContractorInvoiceEntity {
+  id: string;
+  tenantId: string;
+  code: string;
+  orderCode: string;
+  contractorId: string;
+  contractorName: string;
+  contractorRole: "CARPINTERO" | "INSTALADOR";
+  contractorDocument: string;
+  contractorPhone: string;
+  bankInfo: string;
+  milestoneId: string;
+  milestoneLabel: string;
+  concept: string;
+  amount: number;
+  status: ContractorInvoiceStatus;
+  issuedAt: string;
+  paidAt: string;
+  paymentReference: string;
+  notes: string;
+}
