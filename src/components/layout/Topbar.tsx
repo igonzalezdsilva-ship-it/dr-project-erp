@@ -177,7 +177,7 @@ export function Topbar({
                   ? "Faltan permisos SQL GRANT en Supabase para guardar en la nube"
                   : "Modo local (sin conexión a Supabase)"
           }
-          className={`hidden items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium xl:inline-flex ${
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium ${
             supabaseSyncStatus === "synced"
               ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#16A34A]"
               : supabaseSyncStatus === "needs_sql"
