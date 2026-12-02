@@ -880,7 +880,7 @@ export default function SuperAdminPage() {
 
       {/* MODAL: + NUEVA EMPRESA (2 BLOQUES + TARJETA DE ENTREGA) */}
       {isNewTenantOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#E5E5EA] bg-white p-6">
             <div className="flex items-start justify-between gap-4 border-b border-[#E5E5EA] pb-4">
               <div>
@@ -1207,7 +1207,7 @@ export default function SuperAdminPage() {
 
       {/* MODAL: EDITAR EMPRESA */}
       {editingTenant && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-lg rounded-2xl border border-[#E5E5EA] bg-white p-6">
             <div className="flex items-center justify-between border-b border-[#E5E5EA] pb-4">
               <h2 className="text-base font-semibold text-[#1D1D1F]">
@@ -1341,7 +1341,7 @@ export default function SuperAdminPage() {
 
       {/* MODAL: CREAR / EDITAR ADMINISTRADOR DE EMPRESA */}
       {isAdminModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-lg rounded-2xl border border-[#E5E5EA] bg-white p-6">
             <div className="flex items-center justify-between border-b border-[#E5E5EA] pb-4">
               <h2 className="text-base font-semibold text-[#1D1D1F]">
@@ -1513,7 +1513,7 @@ export default function SuperAdminPage() {
 
       {/* MODAL: PERFIL SUPERADMIN (CAMBIAR CONTRASEÑA) */}
       {isProfileModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="w-full max-w-md rounded-2xl border border-[#E5E5EA] bg-white p-6">
             <div className="flex items-center justify-between border-b border-[#E5E5EA] pb-4">
               <h2 className="text-base font-semibold text-[#1D1D1F]">

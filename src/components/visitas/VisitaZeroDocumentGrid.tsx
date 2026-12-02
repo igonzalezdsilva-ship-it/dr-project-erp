@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Camera,
   CheckCircle2,
@@ -58,6 +58,42 @@ export function VisitaZeroDocumentGrid({
     title: string;
     file: UploadedMediaFile;
   } | null>(null);
+  const [actaDraft, setActaDraft] = useState(order.gates.fase1ActaObraTexto);
+  const actaDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setActaDraft(order.gates.fase1ActaObraTexto);
+  }, [order.code, order.gates.fase1ActaObraTexto]);
+
+  useEffect(() => {
+    return () => {
+      if (actaDebounceRef.current) clearTimeout(actaDebounceRef.current);
+    };
+  }, []);
+
+  function commitActaText(nextText: string) {
+    if (actaDebounceRef.current) {
+      clearTimeout(actaDebounceRef.current);
+      actaDebounceRef.current = null;
+    }
+    if (nextText === order.gates.fase1ActaObraTexto) return;
+    onUpdateGates((gates) => ({
+      ...gates,
+      fase1ActaObraTexto: nextText,
+    }));
+  }
+
+  function handleActaTextChange(nextText: string) {
+    setActaDraft(nextText);
+    if (actaDebounceRef.current) clearTimeout(actaDebounceRef.current);
+    actaDebounceRef.current = setTimeout(() => {
+      onUpdateGates((gates) => ({
+        ...gates,
+        fase1ActaObraTexto: nextText,
+      }));
+      actaDebounceRef.current = null;
+    }, 250);
+  }
 
   const photos = order.gates.fase1FotosVisitaFiles ?? [];
   const videoMedia = order.gates.fase1VideoVisitaMedia ?? null;
@@ -801,13 +837,9 @@ export function VisitaZeroDocumentGrid({
 
             <textarea
               rows={actaMedia ? 2 : 3}
-              value={order.gates.fase1ActaObraTexto}
-              onChange={(e) =>
-                onUpdateGates((gates) => ({
-                  ...gates,
-                  fase1ActaObraTexto: e.target.value,
-                }))
-              }
+              value={actaDraft}
+              onChange={(e) => handleActaTextChange(e.target.value)}
+              onBlur={() => commitActaText(actaDraft)}
               placeholder="Registra observaciones técnicas del acta de obra (plomos, puntos eléctricos, accesos)..."
               className="w-full rounded-lg border border-[#E5E5EA] bg-[#FFFFFF] p-2 text-xs text-[#1D1D1F] placeholder-[#86868B] focus:border-[#1D1D1F] focus:outline-none"
             />
@@ -831,7 +863,7 @@ export function VisitaZeroDocumentGrid({
           MODAL 1: LIGHTBOX PARA FOTOGRAFÍAS DE VISITA 0
          ==================================================================== */}
       {lightboxPhoto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1D1D1F]/60 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1D1D1F]/55 p-4">
           <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[#E5E5EA] bg-[#FFFFFF]">
             <div className="flex items-center justify-between border-b border-[#E5E5EA] bg-[#F5F5F7] px-5 py-3.5 text-xs tabular-nums">
               <div>
@@ -866,7 +898,7 @@ export function VisitaZeroDocumentGrid({
           MODAL 2: REPRODUCTOR HTML5 <video controls>
          ==================================================================== */}
       {videoModalOpen && videoMedia && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1D1D1F]/60 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1D1D1F]/55 p-4">
           <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[#E5E5EA] bg-[#FFFFFF]">
             <div className="flex items-center justify-between border-b border-[#E5E5EA] bg-[#F5F5F7] px-5 py-3.5 text-xs tabular-nums">
               <div>
@@ -925,7 +957,7 @@ export function VisitaZeroDocumentGrid({
           MODAL 3: VISOR PDF (PLANO AXONOMÉTRICO / ACTA DE OBRA)
          ==================================================================== */}
       {pdfPreviewModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1D1D1F]/60 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1D1D1F]/55 p-4">
           <div className="w-full max-w-3xl overflow-hidden rounded-2xl border border-[#E5E5EA] bg-[#FFFFFF]">
             <div className="flex items-center justify-between border-b border-[#E5E5EA] bg-[#F5F5F7] px-5 py-3.5 text-xs tabular-nums">
               <div>

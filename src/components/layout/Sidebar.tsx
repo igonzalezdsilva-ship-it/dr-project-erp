@@ -362,7 +362,7 @@ export function Sidebar({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-[#1D1D1F]/20 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#1D1D1F]/25"
             onClick={onCloseMobile}
           />
           <div className="relative z-10 flex h-full">{sidebarContent}</div>

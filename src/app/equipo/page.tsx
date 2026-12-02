@@ -332,7 +332,7 @@ export default function EquipoYTecnicosPage() {
       </section>
 
       {isModalOpen && canManageUsers && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1D1D1F]/30 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1D1D1F]/35 p-4">
           <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#E5E5EA] bg-[#FFFFFF]">
             <div className="flex items-center justify-between border-b border-[#E5E5EA] bg-[#F5F5F7] px-6 py-4">
               <h2 className="text-base font-semibold text-[#1D1D1F]">

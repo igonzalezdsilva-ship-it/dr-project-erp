@@ -1474,9 +1474,38 @@ export function loadWorkOrders(): WorkOrderRecord[] {
   }
 }
 
+let pendingOrdersToSave: readonly WorkOrderRecord[] | null = null;
+let saveOrdersTimer: ReturnType<typeof setTimeout> | null = null;
+let unloadFlushRegistered = false;
+
+function flushPendingWorkOrders(): void {
+  if (typeof window === "undefined" || !pendingOrdersToSave) return;
+  try {
+    window.localStorage.setItem(
+      WORK_ORDERS_STORAGE_KEY,
+      JSON.stringify(pendingOrdersToSave)
+    );
+  } catch {
+    // Ignorar cuota excedida en modo local
+  }
+  pendingOrdersToSave = null;
+  if (saveOrdersTimer) {
+    clearTimeout(saveOrdersTimer);
+    saveOrdersTimer = null;
+  }
+}
+
 export function saveWorkOrders(orders: readonly WorkOrderRecord[]): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(WORK_ORDERS_STORAGE_KEY, JSON.stringify(orders));
+  pendingOrdersToSave = orders;
+  if (!unloadFlushRegistered) {
+    unloadFlushRegistered = true;
+    window.addEventListener("beforeunload", flushPendingWorkOrders);
+  }
+  if (saveOrdersTimer) {
+    clearTimeout(saveOrdersTimer);
+  }
+  saveOrdersTimer = setTimeout(flushPendingWorkOrders, 300);
 }
 
 export function formatStageShortLabel(stage: StageId): string {

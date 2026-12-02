@@ -13,8 +13,13 @@ import { isPublicRoute } from "@/lib/rbac";
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { currentUser, currentTenant, supportTenantId, exitSupportMode } =
-    useAppStore();
+  const {
+    currentUser,
+    currentTenant,
+    supportTenantId,
+    exitSupportMode,
+    isNewOrderModalOpen,
+  } = useAppStore();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
@@ -81,7 +86,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <main className="flex-1">{children}</main>
           </div>
 
-          <NewOrderModal />
+          {isNewOrderModalOpen && <NewOrderModal />}
         </div>
       </div>
     </AuthGuard>

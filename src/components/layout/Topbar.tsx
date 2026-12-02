@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -56,6 +56,19 @@ export function Topbar({
   } = useAppStore();
 
   const [searchFocused, setSearchFocused] = useState(false);
+  const [localSearch, setLocalSearch] = useState(globalSearchQuery);
+
+  useEffect(() => {
+    setLocalSearch(globalSearchQuery);
+  }, [globalSearchQuery]);
+
+  useEffect(() => {
+    if (localSearch === globalSearchQuery) return;
+    const timer = setTimeout(() => {
+      setGlobalSearchQuery(localSearch);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [localSearch, globalSearchQuery, setGlobalSearchQuery]);
 
   const breadcrumbs = useMemo(() => {
     if (pathname.startsWith("/ordenes/")) {
@@ -82,7 +95,7 @@ export function Topbar({
   }, [pathname]);
 
   const matchingSearchOrders = useMemo(() => {
-    const q = globalSearchQuery.trim().toLowerCase();
+    const q = localSearch.trim().toLowerCase();
     if (!q) return [];
     return orders
       .filter(
@@ -92,14 +105,14 @@ export function Topbar({
           o.productPackage.toLowerCase().includes(q)
       )
       .slice(0, 5);
-  }, [orders, globalSearchQuery]);
+  }, [orders, localSearch]);
 
   const isAdminOrAssistant =
     currentUser?.role === "ADMINISTRADOR" || currentUser?.role === "ASISTENTE";
   const isAdmin = currentUser?.role === "ADMINISTRADOR";
 
   return (
-    <header className="sticky top-0 z-30 flex h-[60px] shrink-0 items-center justify-between gap-3 border-b border-[#E5E5EA] bg-[#FFFFFF]/80 px-5 backdrop-blur-md">
+    <header className="sticky top-0 z-30 flex h-[60px] shrink-0 items-center justify-between gap-3 border-b border-[#E5E5EA] bg-[#FFFFFF]/95 px-5">
       {/* Izquierda: Menú Hamburguesa + Breadcrumb Dinámico + Badge de Empresa (Tenant) */}
       <div className="flex items-center gap-3">
         {isAdminOrAssistant && activeRoleSegment === "ADMIN_PMO" && (
@@ -162,10 +175,10 @@ export function Topbar({
               <Search className="mr-2 h-3.5 w-3.5 shrink-0 text-[#86868B]" />
               <input
                 type="search"
-                value={globalSearchQuery}
+                value={localSearch}
                 onFocus={() => setSearchFocused(true)}
                 onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
-                onChange={(e) => setGlobalSearchQuery(e.target.value)}
+                onChange={(e) => setLocalSearch(e.target.value)}
                 placeholder="Buscar OT-, cliente o producto..."
                 className="w-44 bg-transparent text-xs text-[#1D1D1F] placeholder-[#86868B] focus:outline-none lg:w-52 tabular-nums"
               />

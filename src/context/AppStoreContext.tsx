@@ -434,9 +434,18 @@ function loadTenants(): Tenant[] {
   }
 }
 
+let saveTenantsTimer: ReturnType<typeof setTimeout> | null = null;
 function saveTenants(tenants: readonly Tenant[]): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(TENANTS_STORAGE_KEY, JSON.stringify(tenants));
+  if (saveTenantsTimer) clearTimeout(saveTenantsTimer);
+  saveTenantsTimer = setTimeout(() => {
+    try {
+      window.localStorage.setItem(TENANTS_STORAGE_KEY, JSON.stringify(tenants));
+    } catch {
+      // ignorar
+    }
+    saveTenantsTimer = null;
+  }, 250);
 }
 
 function loadPlatformUsers(): PlatformUser[] {
@@ -454,12 +463,21 @@ function loadPlatformUsers(): PlatformUser[] {
   }
 }
 
+let saveUsersTimer: ReturnType<typeof setTimeout> | null = null;
 function savePlatformUsers(users: readonly PlatformUser[]): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(
-    PLATFORM_USERS_STORAGE_KEY,
-    JSON.stringify(users)
-  );
+  if (saveUsersTimer) clearTimeout(saveUsersTimer);
+  saveUsersTimer = setTimeout(() => {
+    try {
+      window.localStorage.setItem(
+        PLATFORM_USERS_STORAGE_KEY,
+        JSON.stringify(users)
+      );
+    } catch {
+      // ignorar
+    }
+    saveUsersTimer = null;
+  }, 250);
 }
 
 export interface TenantDeliveryCredentials {
