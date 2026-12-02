@@ -47,6 +47,7 @@ export function Topbar({
     orders,
     currentUser,
     currentTenant,
+    supabaseSyncStatus,
     adminDemoMode,
     setAdminDemoMode,
     nextOrderMeta,
@@ -164,6 +165,44 @@ export function Topbar({
         <span className="hidden items-center gap-1.5 rounded-md border border-[#E5E5EA] bg-[#F5F5F7] px-2.5 py-1 text-[11px] font-medium text-[#1D1D1F] sm:inline-flex">
           <Building2 className="h-3 w-3 text-[#6E6E73]" />
           <span>{currentTenant.nombreComercial}</span>
+        </span>
+
+        <span
+          title={
+            supabaseSyncStatus === "synced"
+              ? "Todos los cambios se respaldan automáticamente en Supabase"
+              : supabaseSyncStatus === "saving"
+                ? "Guardando cambios en Supabase..."
+                : supabaseSyncStatus === "needs_sql"
+                  ? "Faltan permisos SQL GRANT en Supabase para guardar en la nube"
+                  : "Modo local (sin conexión a Supabase)"
+          }
+          className={`hidden items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium xl:inline-flex ${
+            supabaseSyncStatus === "synced"
+              ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#16A34A]"
+              : supabaseSyncStatus === "needs_sql"
+                ? "border-[#FECACA] bg-[#FEF2F2] text-[#DC2626]"
+                : "border-[#E5E5EA] bg-[#F5F5F7] text-[#6E6E73]"
+          }`}
+        >
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${
+              supabaseSyncStatus === "synced"
+                ? "bg-[#16A34A]"
+                : supabaseSyncStatus === "needs_sql"
+                  ? "bg-[#DC2626]"
+                  : "bg-[#86868B]"
+            }`}
+          />
+          <span>
+            {supabaseSyncStatus === "synced"
+              ? "Nube OK"
+              : supabaseSyncStatus === "saving"
+                ? "Guardando..."
+                : supabaseSyncStatus === "needs_sql"
+                  ? "Sin permisos DB"
+                  : "Local"}
+          </span>
         </span>
       </div>
 

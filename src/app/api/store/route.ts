@@ -44,6 +44,7 @@ export async function GET() {
           needsSql:
             error.message.includes("platform_store") ||
             error.code === "42P01" ||
+            error.code === "42501" ||
             error.code === "PGRST205",
           error: error.message,
         },
@@ -130,6 +131,7 @@ export async function POST(request: NextRequest) {
           needsSql:
             error.message.includes("platform_store") ||
             error.code === "42P01" ||
+            error.code === "42501" ||
             error.code === "PGRST205",
           error: error.message,
         },

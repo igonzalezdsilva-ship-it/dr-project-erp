@@ -32,6 +32,11 @@ DROP POLICY IF EXISTS "platform_store_backups_service_role_all" ON public.platfo
 CREATE POLICY "platform_store_backups_service_role_all" ON public.platform_store_backups
   FOR ALL USING (auth.role() = 'service_role') WITH CHECK (auth.role() = 'service_role');
 
+-- Permisos explícitos requeridos por Supabase para service_role (llave sb_secret_)
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role;
+
 -- 2. Eliminar órdenes de prueba en tablas relacionales para Daniel Carpintería (iniciar en 0)
 DELETE FROM public.work_orders
 WHERE tenant_id IN (

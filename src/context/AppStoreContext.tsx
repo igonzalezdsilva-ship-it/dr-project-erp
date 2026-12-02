@@ -466,7 +466,9 @@ function saveTenants(tenants: readonly Tenant[]): void {
 function loadPlatformUsers(): PlatformUser[] {
   if (typeof window === "undefined") return INITIAL_PLATFORM_USERS;
   try {
-    const raw = window.localStorage.getItem(PLATFORM_USERS_STORAGE_KEY);
+    const raw =
+      window.localStorage.getItem(PLATFORM_USERS_STORAGE_KEY) ??
+      window.localStorage.getItem("dr_project_users_v5");
     if (!raw) return INITIAL_PLATFORM_USERS;
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed) || parsed.length === 0) {
@@ -796,41 +798,67 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const remoteSyncTimersRef = useRef<
     Record<string, ReturnType<typeof setTimeout>>
   >({});
+  const pendingPayloadsRef = useRef<Record<string, unknown>>({});
 
-  const scheduleRemoteSync = useCallback((key: string, payload: unknown) => {
-    if (!remoteReadyRef.current) return;
-    const prevTimer = remoteSyncTimersRef.current[key];
-    if (prevTimer) clearTimeout(prevTimer);
-    setSupabaseSyncStatus("saving");
-    remoteSyncTimersRef.current[key] = setTimeout(() => {
-      void (async () => {
-        try {
-          const res = await fetch(`${APP_BASE_PATH}/api/store`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ key, payload }),
-          });
-          const json = (await res.json()) as {
-            ok?: boolean;
-            saved?: boolean;
-            needsSql?: boolean;
-            updatedAt?: string;
-            mode?: string;
-          };
-          if (json.mode === "local") {
-            setSupabaseSyncStatus("local");
-          } else if (json.needsSql) {
-            setSupabaseSyncStatus("needs_sql");
-          } else if (json.ok && json.saved) {
-            setSupabaseSyncStatus("synced");
-            if (json.updatedAt) setLastSyncedAt(json.updatedAt);
-          }
-        } catch {
-          // conservar estado local sin interrumpir la UI
+  const flushRemoteKey = useCallback((key: string, payload: unknown, keepalive = false) => {
+    delete pendingPayloadsRef.current[key];
+    void (async () => {
+      try {
+        const res = await fetch(`${APP_BASE_PATH}/api/store`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key, payload }),
+          keepalive,
+        });
+        const json = (await res.json()) as {
+          ok?: boolean;
+          saved?: boolean;
+          needsSql?: boolean;
+          updatedAt?: string;
+          mode?: string;
+        };
+        if (json.mode === "local") {
+          setSupabaseSyncStatus("local");
+        } else if (json.needsSql || !res.ok) {
+          setSupabaseSyncStatus("needs_sql");
+        } else if (json.ok && json.saved) {
+          setSupabaseSyncStatus("synced");
+          if (json.updatedAt) setLastSyncedAt(json.updatedAt);
         }
-      })();
-    }, 450);
+      } catch {
+        // conservar estado local sin interrumpir la UI
+      }
+    })();
   }, []);
+
+  useEffect(() => {
+    function handleBeforeUnload() {
+      if (!remoteReadyRef.current) return;
+      const entries = Object.entries(pendingPayloadsRef.current);
+      for (const [key, payload] of entries) {
+        const t = remoteSyncTimersRef.current[key];
+        if (t) clearTimeout(t);
+        flushRemoteKey(key, payload, true);
+      }
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [flushRemoteKey]);
+
+  const scheduleRemoteSync = useCallback(
+    (key: string, payload: unknown) => {
+      if (!remoteReadyRef.current) return;
+      pendingPayloadsRef.current[key] = payload;
+      const prevTimer = remoteSyncTimersRef.current[key];
+      if (prevTimer) clearTimeout(prevTimer);
+      setSupabaseSyncStatus("saving");
+      remoteSyncTimersRef.current[key] = setTimeout(() => {
+        delete remoteSyncTimersRef.current[key];
+        flushRemoteKey(key, payload, false);
+      }, 250);
+    },
+    [flushRemoteKey]
+  );
 
   useEffect(() => {
     const loadedTenants = loadTenants();
