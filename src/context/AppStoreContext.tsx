@@ -2,9 +2,11 @@
 
 import React, {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -62,11 +64,12 @@ import {
   getDefaultRouteForRole,
   roleHasPermission,
 } from "@/lib/rbac";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
 import {
-  getSupabaseBrowserClient,
-  isSupabaseConfigured,
-} from "@/lib/supabase/client";
-import { buildPublicCertificateUrl, buildPublicLoginUrl } from "@/lib/app-url";
+  APP_BASE_PATH,
+  buildPublicCertificateUrl,
+  buildPublicLoginUrl,
+} from "@/lib/app-url";
 
 export { ROLE_META };
 export type { PlatformUserRole, PermissionKey };
@@ -124,60 +127,15 @@ export interface CreateWorkOrderInput {
   fase0CopiaOtEnviadaCliente: boolean;
 }
 
-export const TENANTS_STORAGE_KEY = "dr_project_tenants_v5";
-export const PLATFORM_USERS_STORAGE_KEY = "dr_project_users_v5";
-export const AUTH_SESSION_STORAGE_KEY = "dr_project_auth_session_v5";
+export const TENANTS_STORAGE_KEY = "dr_project_tenants_v6";
+export const PLATFORM_USERS_STORAGE_KEY = "dr_project_users_v6";
+export const AUTH_SESSION_STORAGE_KEY = "dr_project_auth_session_v6";
 export const ELEARNING_PROGRESS_STORAGE_KEY =
-  "dr_project_elearning_progress_v5";
+  "dr_project_elearning_progress_v6";
 export const CONTRACTOR_INVOICES_STORAGE_KEY =
-  "dr_project_contractor_invoices_v1";
+  "dr_project_contractor_invoices_v2";
 
-const INITIAL_CONTRACTOR_INVOICES: ContractorInvoiceEntity[] = [
-  {
-    id: "CC-SEED-01",
-    tenantId: "tenant-daniel",
-    code: "CC-001",
-    orderCode: "OT-001",
-    contractorId: "USR-03",
-    contractorName: "Maestro Ramiro Ospina",
-    contractorRole: "CARPINTERO",
-    contractorDocument: "CC 79.812.440",
-    contractorPhone: "315 622 1904",
-    bankInfo: "Bancolombia Ahorros · 402-881920-11",
-    milestoneId: "CARP-1",
-    milestoneLabel: "50% Anticipo Inicio Fabricación",
-    concept:
-      "Anticipo 50% mano de obra fabricación cocina integral e isla en nogal — OT-001 (Edwin Gutiérrez).",
-    amount: 1400000,
-    status: "PAGADA",
-    issuedAt: "2026-10-20",
-    paidAt: "2026-10-22",
-    paymentReference: "Comprobante Egreso #4412",
-    notes: "Desembolso aprobado por Dirección Técnica.",
-  },
-  {
-    id: "CC-SEED-02",
-    tenantId: "tenant-daniel",
-    code: "CC-002",
-    orderCode: "OT-001",
-    contractorId: "USR-05",
-    contractorName: "Julián Arango",
-    contractorRole: "INSTALADOR",
-    contractorDocument: "CC 1.018.422.905",
-    contractorPhone: "318 904 7123",
-    bankInfo: "Nequi · 318 904 7123",
-    milestoneId: "INST-3",
-    milestoneLabel: "30% Pago Final (Contra Entrega y Firma QR)",
-    concept:
-      "Saldo final 30% instalación y nivelación en obra — OT-001 (Edwin Gutiérrez).",
-    amount: 420000,
-    status: "RADICADA",
-    issuedAt: "2026-11-23",
-    paidAt: "",
-    paymentReference: "",
-    notes: "Sujeto a firma del Certificado Digital de Entrega y Garantía.",
-  },
-];
+const INITIAL_CONTRACTOR_INVOICES: ContractorInvoiceEntity[] = [];
 
 function loadContractorInvoices(): ContractorInvoiceEntity[] {
   if (typeof window === "undefined") return INITIAL_CONTRACTOR_INVOICES;
@@ -224,7 +182,7 @@ export const INITIAL_TENANTS: Tenant[] = [
       ...DEFAULT_TAX_PARAMETERS,
       aiu: { ...DEFAULT_TAX_PARAMETERS.aiu },
     },
-    consecutivoOT: 4,
+    consecutivoOT: 1,
   },
   {
     id: "tenant-demo",
@@ -437,32 +395,6 @@ const INITIAL_SUPPLIERS_MULTI_TENANT: SupplierDirectoryItem[] = [
 
 const INITIAL_DISPATCHES: LogisticsDispatchItem[] = [
   {
-    id: "DSP-01",
-    tenantId: "tenant-daniel",
-    orderCode: "OT-001",
-    clientName: "Edwin Gutiérrez",
-    originPointA: "Planta Taller Dr Project (Zona Industrial)",
-    destinationPointB: "Calle 114 # 15-28 Apto 502, Bogotá",
-    driverName: "Hernán Castañeda",
-    vehiclePlate: "WLU-482",
-    scheduledDate: "2026-11-12",
-    transportCost: 580000,
-    status: "ENTREGADO",
-  },
-  {
-    id: "DSP-02",
-    tenantId: "tenant-daniel",
-    orderCode: "OT-002",
-    clientName: "Constructora Reserva del Parque S.A.S.",
-    originPointA: "Madecentro / Planta Taller Dr Project",
-    destinationPointB: "Cra. 7 # 142-60 Torre B Piso 8, Bogotá",
-    driverName: "Carlos Julio Mora",
-    vehiclePlate: "TKX-915",
-    scheduledDate: "2026-11-28",
-    transportCost: 950000,
-    status: "PROGRAMADO",
-  },
-  {
     id: "DSP-N01",
     tenantId: "tenant-demo",
     orderCode: "OT-001",
@@ -478,7 +410,6 @@ const INITIAL_DISPATCHES: LogisticsDispatchItem[] = [
 ];
 
 const INITIAL_TASKS_MULTI_TENANT: PmoDailyTask[] = [
-  ...INITIAL_PMO_TASKS.map((t) => ({ ...t, tenantId: "tenant-daniel" })),
   {
     id: "TASK-N01",
     tenantId: "tenant-demo",
@@ -580,6 +511,8 @@ interface AppStoreContextValue {
   // Autenticación Multi-Tenant & RBAC
   isHydrated: boolean;
   dataSourceMode: "supabase" | "local";
+  supabaseSyncStatus: "synced" | "saving" | "needs_sql" | "local";
+  lastSyncedAt: string | null;
   currentUser: PlatformUser | null;
   currentTenant: Tenant;
   tenants: Tenant[];
@@ -855,15 +788,59 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const [globalSearchQuery, setGlobalSearchQuery] = useState<string>("");
   const [isNewOrderModalOpen, setIsNewOrderModalOpen] =
     useState<boolean>(false);
+  const [supabaseSyncStatus, setSupabaseSyncStatus] = useState<
+    "synced" | "saving" | "needs_sql" | "local"
+  >(isSupabaseConfigured() ? "saving" : "local");
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const remoteReadyRef = useRef<boolean>(false);
+  const remoteSyncTimersRef = useRef<
+    Record<string, ReturnType<typeof setTimeout>>
+  >({});
+
+  const scheduleRemoteSync = useCallback((key: string, payload: unknown) => {
+    if (!remoteReadyRef.current) return;
+    const prevTimer = remoteSyncTimersRef.current[key];
+    if (prevTimer) clearTimeout(prevTimer);
+    setSupabaseSyncStatus("saving");
+    remoteSyncTimersRef.current[key] = setTimeout(() => {
+      void (async () => {
+        try {
+          const res = await fetch(`${APP_BASE_PATH}/api/store`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ key, payload }),
+          });
+          const json = (await res.json()) as {
+            ok?: boolean;
+            saved?: boolean;
+            needsSql?: boolean;
+            updatedAt?: string;
+            mode?: string;
+          };
+          if (json.mode === "local") {
+            setSupabaseSyncStatus("local");
+          } else if (json.needsSql) {
+            setSupabaseSyncStatus("needs_sql");
+          } else if (json.ok && json.saved) {
+            setSupabaseSyncStatus("synced");
+            if (json.updatedAt) setLastSyncedAt(json.updatedAt);
+          }
+        } catch {
+          // conservar estado local sin interrumpir la UI
+        }
+      })();
+    }, 450);
+  }, []);
 
   useEffect(() => {
     const loadedTenants = loadTenants();
     const loadedOrders = loadWorkOrders();
     const loadedUsers = loadPlatformUsers();
+    const loadedInvoices = loadContractorInvoices();
     setTenants(loadedTenants);
     setAllOrders(loadedOrders);
     setAllUsers(loadedUsers);
-    setAllContractorInvoices(loadContractorInvoices());
+    setAllContractorInvoices(loadedInvoices);
 
     try {
       const savedSessionUserId = window.localStorage.getItem(
@@ -891,48 +868,118 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     }
     setIsHydrated(true);
 
-    // Modo híbrido: si Supabase está configurado, sincronizar lectura inicial de tenants
-    const supabase = getSupabaseBrowserClient();
-    if (supabase) {
-      void (async () => {
-        try {
-          const { data: remoteTenants } = await supabase
-            .from("tenants")
-            .select("*")
-            .order("created_at", { ascending: false });
-          if (remoteTenants && remoteTenants.length > 0) {
-            const mapped: Tenant[] = remoteTenants.map((row) => ({
-              id: String(row.id),
-              slug: String(row.slug),
-              nombreComercial: String(row.nombre_comercial),
-              nit: String(row.nit),
-              plan: (row.plan as TenantPlan) || "MVP Pro",
-              activo: Boolean(row.activo),
-              consecutivoOT: Number(row.consecutivo_ot ?? 1),
-              configuracionTiempos:
-                Array.isArray(row.config_tiempos) &&
-                row.config_tiempos.length > 0
-                  ? (row.config_tiempos as WorkflowStageConfig[])
-                  : DEFAULT_WORKFLOW_STAGES.map((s) => ({ ...s })),
-              configuracionImpuestos:
-                row.config_impuestos &&
-                typeof row.config_impuestos === "object" &&
-                "ivaGeneralPct" in row.config_impuestos
-                  ? (row.config_impuestos as TaxParametersConfig)
-                  : {
-                      ...DEFAULT_TAX_PARAMETERS,
-                      aiu: { ...DEFAULT_TAX_PARAMETERS.aiu },
-                    },
-            }));
-            setTenants(mapped);
-            saveTenants(mapped);
-          }
-        } catch {
-          // Mantener fallback localStorage silenciosamente si Supabase no responde
+    // Sincronización bidireccional segura vía /project/api/store (service_role)
+    void (async () => {
+      try {
+        const res = await fetch(`${APP_BASE_PATH}/api/store`, {
+          cache: "no-store",
+        });
+        const json = (await res.json()) as {
+          ok?: boolean;
+          mode?: string;
+          connected?: boolean;
+          needsSql?: boolean;
+          lastUpdatedAt?: string | null;
+          data?: Record<string, unknown>;
+        };
+
+        if (json.mode === "local") {
+          setSupabaseSyncStatus("local");
+          return;
         }
-      })();
-    }
+        if (json.needsSql) {
+          setSupabaseSyncStatus("needs_sql");
+          return;
+        }
+        if (json.ok && json.connected && json.data) {
+          const remote = json.data;
+          if (Array.isArray(remote.tenants) && remote.tenants.length > 0) {
+            const rt = remote.tenants as Tenant[];
+            setTenants(rt);
+            saveTenants(rt);
+          } else {
+            void fetch(`${APP_BASE_PATH}/api/store`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ key: "tenants", payload: loadedTenants }),
+            });
+          }
+
+          if (Array.isArray(remote.users) && remote.users.length > 0) {
+            const ru = remote.users as PlatformUser[];
+            setAllUsers(ru);
+            savePlatformUsers(ru);
+          } else {
+            void fetch(`${APP_BASE_PATH}/api/store`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ key: "users", payload: loadedUsers }),
+            });
+          }
+
+          if (Array.isArray(remote.work_orders)) {
+            const ro = remote.work_orders as WorkOrderRecord[];
+            setAllOrders(ro);
+            saveWorkOrders(ro);
+          } else {
+            void fetch(`${APP_BASE_PATH}/api/store`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                key: "work_orders",
+                payload: loadedOrders,
+              }),
+            });
+          }
+
+          if (Array.isArray(remote.contractor_invoices)) {
+            const ri = remote.contractor_invoices as ContractorInvoiceEntity[];
+            setAllContractorInvoices(ri);
+            saveContractorInvoices(ri);
+          }
+
+          if (Array.isArray(remote.tasks)) {
+            setAllTasks(remote.tasks as PmoDailyTask[]);
+          }
+
+          if (Array.isArray(remote.dispatches)) {
+            setAllDispatches(remote.dispatches as LogisticsDispatchItem[]);
+          }
+
+          remoteReadyRef.current = true;
+          setSupabaseSyncStatus("synced");
+          setLastSyncedAt(json.lastUpdatedAt ?? new Date().toISOString());
+        }
+      } catch {
+        setSupabaseSyncStatus("local");
+      }
+    })();
   }, []);
+
+  // Auto-respaldo continuo en Supabase PostgreSQL ante cualquier cambio
+  useEffect(() => {
+    scheduleRemoteSync("tenants", tenants);
+  }, [tenants, scheduleRemoteSync]);
+
+  useEffect(() => {
+    scheduleRemoteSync("users", allUsers);
+  }, [allUsers, scheduleRemoteSync]);
+
+  useEffect(() => {
+    scheduleRemoteSync("work_orders", allOrders);
+  }, [allOrders, scheduleRemoteSync]);
+
+  useEffect(() => {
+    scheduleRemoteSync("contractor_invoices", allContractorInvoices);
+  }, [allContractorInvoices, scheduleRemoteSync]);
+
+  useEffect(() => {
+    scheduleRemoteSync("tasks", allTasks);
+  }, [allTasks, scheduleRemoteSync]);
+
+  useEffect(() => {
+    scheduleRemoteSync("dispatches", allDispatches);
+  }, [allDispatches, scheduleRemoteSync]);
 
   const currentUser = useMemo(() => {
     if (!currentUserId) return null;
@@ -1343,21 +1390,6 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       savePlatformUsers(next);
       return next;
     });
-
-    // Sincronización en segundo plano con Supabase si está configurado
-    const supabase = getSupabaseBrowserClient();
-    if (supabase) {
-      void supabase.from("tenants").insert({
-        slug: newTenant.slug,
-        nombre_comercial: newTenant.nombreComercial,
-        nit: newTenant.nit,
-        plan: newTenant.plan,
-        activo: newTenant.activo,
-        consecutivo_ot: newTenant.consecutivoOT,
-        config_tiempos: newTenant.configuracionTiempos,
-        config_impuestos: newTenant.configuracionImpuestos,
-      });
-    }
 
     return {
       ok: true,
@@ -2701,6 +2733,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const value: AppStoreContextValue = {
     isHydrated,
     dataSourceMode,
+    supabaseSyncStatus,
+    lastSyncedAt,
     currentUser,
     currentTenant,
     tenants,

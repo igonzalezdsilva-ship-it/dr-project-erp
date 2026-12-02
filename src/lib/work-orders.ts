@@ -176,7 +176,7 @@ export interface WorkOrderRecord {
   notifications: ClientEmailNotification[];
 }
 
-export const WORK_ORDERS_STORAGE_KEY = "dr_project_work_orders_v4";
+export const WORK_ORDERS_STORAGE_KEY = "dr_project_work_orders_v6";
 export const SUPPLIERS_STORAGE_KEY = "dr_project_suppliers_v4";
 
 function makeSeedPhotoDataUrl(title: string, subtitle: string): string {
@@ -1340,7 +1340,11 @@ export function createSeedWorkOrders(
     ],
   };
 
-  return [ot001Edwin, ot002Reserva, ot003Carolina, ot001Norte];
+  // Tenant 1 (Daniel Carpintería) inicia limpio en 0 órdenes para pruebas reales (primera orden será OT-001).
+  void ot001Edwin;
+  void ot002Reserva;
+  void ot003Carolina;
+  return [ot001Norte];
 }
 
 export interface DashboardMetricsSummary {
@@ -1468,7 +1472,7 @@ export function loadWorkOrders(): WorkOrderRecord[] {
       return createSeedWorkOrders();
     }
     const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed) || parsed.length === 0) {
+    if (!Array.isArray(parsed)) {
       return createSeedWorkOrders();
     }
     return parsed as WorkOrderRecord[];

@@ -39,7 +39,7 @@ function slugifyName(name: string): string {
 export default function SuperAdminPage() {
   const router = useRouter();
   const {
-    dataSourceMode,
+    supabaseSyncStatus,
     currentUser,
     tenants,
     allUsersGlobal,
@@ -494,21 +494,29 @@ export default function SuperAdminPage() {
                 </h1>
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
-                    dataSourceMode === "supabase"
+                    supabaseSyncStatus === "synced"
                       ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#16A34A]"
-                      : "border-[#E5E5EA] bg-white text-[#6E6E73]"
+                      : supabaseSyncStatus === "needs_sql"
+                        ? "border-[#FDE68A] bg-[#FFFBEB] text-[#D97706]"
+                        : "border-[#E5E5EA] bg-white text-[#6E6E73]"
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      dataSourceMode === "supabase"
+                      supabaseSyncStatus === "synced"
                         ? "bg-[#16A34A]"
-                        : "bg-[#86868B]"
+                        : supabaseSyncStatus === "needs_sql"
+                          ? "bg-[#D97706]"
+                          : "bg-[#86868B]"
                     }`}
                   />
-                  {dataSourceMode === "supabase"
-                    ? "Modo: Supabase Producción"
-                    : "Modo: Local"}
+                  {supabaseSyncStatus === "synced"
+                    ? "Supabase · Respaldo Activo"
+                    : supabaseSyncStatus === "saving"
+                      ? "Sincronizando Supabase..."
+                      : supabaseSyncStatus === "needs_sql"
+                        ? "Falta ejecutar SQL de respaldo"
+                        : "Modo: Local"}
                 </span>
               </div>
               <p className="mt-1 text-sm text-[#6E6E73]">
