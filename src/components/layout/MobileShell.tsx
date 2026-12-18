@@ -2,8 +2,9 @@
 
 import React from "react";
 import { useRouter } from "next/navigation";
-import { Building2, LogOut, Smartphone } from "lucide-react";
+import { Building2, LogOut } from "lucide-react";
 import { useAppStore } from "@/context/AppStoreContext";
+import { DrProjectIcon } from "@/components/brand/DrProjectIcon";
 
 export interface MobileTabItem {
   id: string;
@@ -35,8 +36,8 @@ export function MobileShell({
         {/* Cabecera del dispositivo móvil operativo con Perfil y Empresa (Tenant) */}
         <div className="space-y-2 border-b border-[#E5E5EA] bg-[#1D1D1F] px-5 py-3.5 text-[#FFFFFF] tabular-nums">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Smartphone className="h-4 w-4 text-[#86868B]" />
+            <div className="flex items-center gap-2.5">
+              <DrProjectIcon className="h-6 w-6 shrink-0" />
               <span className="text-xs font-semibold tracking-tight">
                 {roleTitle}
               </span>

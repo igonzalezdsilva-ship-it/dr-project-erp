@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { PlatformUser, useAppStore } from "@/context/AppStoreContext";
 import { ROLE_META } from "@/lib/rbac";
+import { DrProjectIcon } from "@/components/brand/DrProjectIcon";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -55,12 +56,10 @@ export default function LoginPage() {
         {/* Tarjeta Principal de Ingreso estilo Apple */}
         <div className="rounded-2xl border border-[#E5E5EA] bg-[#FFFFFF] p-8">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1D1D1F] text-sm font-semibold text-[#FFFFFF]">
-              DP
-            </span>
+            <DrProjectIcon className="h-10 w-10 shrink-0" />
             <div>
               <h1 className="text-xl font-semibold tracking-tight text-[#1D1D1F]">
-                Dr Project
+                Dr. Project
               </h1>
               <p className="text-xs text-[#6E6E73]">
                 Plataforma Multi-Tenant de Control Operativo y Financiero

@@ -13,7 +13,6 @@ import {
   Plus,
   Power,
   Search,
-  ShieldCheck,
   UserCog,
   X,
 } from "lucide-react";
@@ -23,6 +22,7 @@ import {
   useAppStore,
 } from "@/context/AppStoreContext";
 import { Tenant, TenantPlan } from "@/types/tenant";
+import { DrProjectIcon } from "@/components/brand/DrProjectIcon";
 
 type SuperAdminSection = "tenants" | "admins";
 
@@ -376,12 +376,10 @@ export default function SuperAdminPage() {
       {/* Sidebar dedicado SuperAdmin (exactamente 2 secciones) */}
       <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-[#E5E5EA] bg-[#F5F5F7]">
         <div className="flex h-16 items-center gap-2.5 border-b border-[#E5E5EA] px-5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1D1D1F] text-white">
-            <ShieldCheck className="h-4 w-4" />
-          </div>
+          <DrProjectIcon className="h-8 w-8 shrink-0" />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold tracking-tight text-[#1D1D1F]">
-              Dr Project SaaS
+              Dr. Project SaaS
             </p>
             <p className="truncate text-[11px] text-[#6E6E73]">
               Consola SuperAdmin

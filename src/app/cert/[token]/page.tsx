@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useAppStore } from "@/context/AppStoreContext";
 import { buildPublicCertificateUrl } from "@/lib/app-url";
+import { DrProjectIcon } from "@/components/brand/DrProjectIcon";
 
 export default function PublicCertificateSignPage() {
   const params = useParams<{ token: string }>();
@@ -140,8 +141,12 @@ export default function PublicCertificateSignPage() {
       <div className="mx-auto max-w-2xl space-y-4">
         {/* Barra superior de acciones (oculta al imprimir) */}
         <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-          <div className="text-xs text-[#6E6E73]">
-            Constancia Digital Oficial · <strong className="text-[#1D1D1F]">{order.code}</strong>
+          <div className="flex items-center gap-2 text-xs text-[#6E6E73]">
+            <DrProjectIcon className="h-6 w-6 shrink-0" />
+            <span>
+              Dr. Project · Constancia Digital Oficial ·{" "}
+              <strong className="text-[#1D1D1F]">{order.code}</strong>
+            </span>
           </div>
           <button
             type="button"

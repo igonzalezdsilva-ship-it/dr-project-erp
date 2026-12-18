@@ -22,6 +22,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { PermissionKey, useAppStore } from "@/context/AppStoreContext";
+import { DrProjectIcon } from "@/components/brand/DrProjectIcon";
 
 interface NavItem {
   label: string;
@@ -174,23 +175,30 @@ export function Sidebar({
             collapsed ? "justify-center" : "justify-between"
           }`}
         >
-          {!collapsed && (
+          {!collapsed ? (
             <Link
               href="/"
               onClick={onCloseMobile}
               className="flex min-w-0 items-center gap-2.5"
             >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1D1D1F] text-xs font-semibold text-[#FFFFFF]">
-                DP
-              </span>
+              <DrProjectIcon className="h-8 w-8 shrink-0" />
               <div className="min-w-0">
                 <div className="truncate text-sm font-semibold tracking-tight text-[#1D1D1F]">
-                  Dr Project
+                  Dr. Project
                 </div>
                 <div className="truncate text-[10px] font-medium text-[#6E6E73]">
                   {currentTenant.nombreComercial}
                 </div>
               </div>
+            </Link>
+          ) : (
+            <Link
+              href="/"
+              onClick={onCloseMobile}
+              title="Dr. Project"
+              className="flex items-center justify-center"
+            >
+              <DrProjectIcon className="h-7 w-7 shrink-0" />
             </Link>
           )}
 
